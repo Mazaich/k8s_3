@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-with-init
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-init-app
+  template:
+    metadata:
+      labels:
+        app: nginx-init-app
+    spec:
+      initContainers:
+        - name: wait-for-service
+          image: busybox:latest
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for DNS of nginx-init-svc.default.svc.cluster.local..."
+              until nslookup nginx-init-svc.default.svc.cluster.local > /dev/null 2>&1; do
+                echo "Service DNS not ready. Waiting 2 seconds..."
+                sleep 2
+              done
+              echo "Service found! Continuing..."
+      containers:
+        - name: nginx
+          image: nginx:latest
+          ports:
+            - containerPort: 80
